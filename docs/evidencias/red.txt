@@ -2,7 +2,7 @@ RED — 2026-12-03
 Comando (PowerShell):
 .\mvnw.cmd "-Dtest=HelloControllerTest#reportsApplicationInfo" test
 
-Extracto de la salida real:
+Salida real:
 [ERROR] HelloControllerTest.reportsApplicationInfo:38 Status expected:<200> but was:<404>
 [ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
 [INFO] BUILD FAILURE

@@ -2,7 +2,7 @@ GREEN — 2026-12-03
 Comando (PowerShell):
 .\mvnw.cmd test
 
-Extracto de la salida real:
+Salida:
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 

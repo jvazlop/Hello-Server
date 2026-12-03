@@ -1,156 +1,130 @@
 # Hello Server
 
-Ejemplo mínimo de ejecución en servidor para UD1. Una única aplicación Spring Boot genera HTML y JSON y expone una comprobación de salud. No es todavía una API REST completa.
+En esta práctica añado una nueva ruta, `/api/info`, a un proyecto de Spring Boot.
+Primero escribo la prueba y compruebo que falla (RED). Después añado el código
+necesario para que pase (GREEN).
 
-## Requisitos
+## Versiones utilizadas
 
-- Java 25.
-- Git.
-- Acceso inicial a Maven Central para descargar dependencias.
+- Java 25.0.4.1.
+- Maven 3.9.11, incluido mediante Maven Wrapper.
+- Spring Boot 4.0.5.
 
-## Verificación
+Hace falta tener Java y Git instalados y conexión a internet para descargar
+las dependencias la primera vez.
 
-```bash
-./mvnw --version
-./mvnw test
+## Comprobar el proyecto
+
+Compruebo las versiones y ejecuto las pruebas:
+
+```
+.\mvnw.cmd --version
+.\mvnw.cmd test
 ```
 
-La suite comprueba:
+Al empezar, las tres pruebas originales pasaban.
 
-- `GET /` devuelve HTML generado en servidor;
-- `GET /api/hello` devuelve JSON;
-- `GET /health` devuelve `{"status":"UP"}`.
-- `GET /api/info` devuelve `application=hello-server` y
-  `purpose=observe-server-execution` en JSON.
+## RED: escribo la prueba
 
-Línea base validada: OpenJDK 25.0.3, Spring Boot 4.0.5, Maven Wrapper 3.9.11 y 3 pruebas verdes.
+Añado una prueba para comprobar que `/api/info` responde con un código 200
+y un JSON con estos datos:
 
-## Extensión TDD completada
+```json
+{
+  "application": "hello-server",
+  "purpose": "observe-server-execution"
+}
+```
 
-Entorno verificado el 3 de diciembre de 2026: OpenJDK Microsoft 25.0.4.1,
-Spring Boot 4.0.5 y Maven Wrapper 3.9.11.
+Ejecuto solo la prueba nueva:
 
-Comandos en PowerShell (en Linux/macOS, sustituir `.\mvnw.cmd` por `./mvnw`
-y `curl.exe` por `curl`):
-
-```powershell
-.\mvnw.cmd --version
+```
 .\mvnw.cmd "-Dtest=HelloControllerTest#reportsApplicationInfo" test
+```
+
+Como todavía no había añadido la ruta, la prueba falló con un 404:
+
+```text
+Status expected:<200> but was:<404>
+Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+BUILD FAILURE
+```
+
+El fallo era el esperado: la ruta no existía, pero el código compilaba.
+
+## GREEN: añado la ruta
+
+Añado el método en `HelloController` para devolver los dos datos pedidos,
+sin añadir dependencias ni clases nuevas.
+
+Vuelvo a ejecutar todas las pruebas:
+
+```
 .\mvnw.cmd test
+```
+
+Ahora pasan las cuatro:
+
+```text
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+## Arrancar y probar
+
+Arranco la aplicación:
+
+```
 .\mvnw.cmd spring-boot:run
-# En otra terminal:
+```
+
+En otra terminal, consulto la nueva ruta:
+
+```
 curl.exe --include http://localhost:8080/api/info
 ```
 
-La prueba nueva se ejecutó **antes** de implementar el endpoint: compiló
-y falló con `Status expected:<200> but was:<404>` (RED). Después de añadir
-únicamente el método de `HelloController`, la suite devolvió
-`Tests run: 4, Failures: 0, Errors: 0, Skipped: 0` y `BUILD SUCCESS` (GREEN).
-Ahora el comando de la prueba aislada también pasa.
+La respuesta que obtuve fue:
 
-Evidencia textual breve:
+```text
+HTTP/1.1 200
+Content-Type: application/json
+Content-Length: 67
+Date: Thu, 03 Dec 2026 16:35:35 GMT
 
-- [RED](docs/evidencias/red.txt)
-- [GREEN](docs/evidencias/green.txt)
-- [Respuesta HTTP](docs/evidencias/http.txt)
-
-### Recorrido de la petición
-
-Tomcat embebido recibe `GET /api/info` y entrega la petición al
-`DispatcherServlet` de Spring MVC. Este localiza el método anotado con
-`@GetMapping("/api/info")` de `HelloController` y lo invoca.
-El método construye un `Map<String, String>`. Como la clase está anotada con
-`@RestController`, Spring trata el valor como cuerpo de respuesta, no como
-nombre de una vista. El conversor JSON configurado serializa el mapa y
-Tomcat envía una respuesta HTTP `200` con `Content-Type: application/json`.
-
-El mapa no cruza la red como un objeto Java: solo existe en memoria del
-servidor. Por la red viajan cabeceras y bytes que representan texto JSON,
-que cualquier cliente puede interpretar sin conocer clases Java.
-
-En comparación, `/` devuelve texto HTML con `Content-Type: text/html`;
-el navegador lo representa como una página. JSON representa datos.
-Con `http --headers` se conserva el estado y las cabeceras de respuesta,
-pero se omite el cuerpo; con `http --body` se conserva solo el cuerpo,
-sin el estado ni las cabeceras.
-
-Los commits RED y GREEN se conservan por separado en el historial Git.
-`target/` y los archivos del IDE quedan excluidos mediante `.gitignore`.
-
-## Ejecución
-
-```bash
-./mvnw spring-boot:run
+{"application":"hello-server","purpose":"observe-server-execution"}
 ```
 
-En otra terminal:
+También puedo abrir estas direcciones en el navegador:
 
-```bash
-http --print=HBhb GET http://localhost:8080/
-http --print=HBhb GET http://localhost:8080/api/hello
-http --print=HBhb GET http://localhost:8080/health
-```
+| Dirección | Qué devuelve |
+|---|---|
+| `http://localhost:8080/` | Una página HTML con un saludo |
+| `http://localhost:8080/api/hello` | Un saludo en JSON |
+| `http://localhost:8080/health` | El estado `UP` |
+| `http://localhost:8080/api/info` | El nombre y el propósito de la aplicación |
 
-HTTPie muestra por separado la petición (`H`, `B`), la respuesta (`h`, `b`)
-y sus cabeceras y cuerpos. Empieza por leer el intercambio completo de
-`/api/hello`:
+## Cómo llega la respuesta
 
-```bash
-http --verbose GET http://localhost:8080/api/hello
-```
+Tomcat, el servidor que incluye la aplicación, recibe la petición.
+Spring busca el método de `HelloController` que corresponde a `/api/info`
+y lo ejecuta.
 
-Localiza en la salida:
+Ese método crea un mapa Java con el nombre y el propósito de la aplicación.
+El conversor JSON de Spring transforma ese mapa en texto JSON y el servidor
+lo envía al cliente junto con el código 200.
 
-- `GET /api/hello`: método y destino de la petición;
-- `Host` y `Accept`: información enviada por el cliente;
-- `HTTP/1.1 200 OK`: estado de la respuesta;
-- `Content-Type: application/json`: formato del cuerpo;
-- `{"message":"Hola desde el servidor"}`: representación devuelta.
+El mapa Java se queda en la memoria del servidor. Por la red se envía su
+contenido en JSON, no el objeto Java.
 
-Después compara:
+HTML sirve para mostrar una página y JSON para compartir datos.
+Las cabeceras indican información como el tipo de contenido; el cuerpo
+contiene el HTML o el JSON. Al mostrar solo las cabeceras no veo el cuerpo,
+y al mostrar solo el cuerpo no veo el código de respuesta ni las cabeceras.
 
-```bash
-http --headers GET http://localhost:8080/
-http --body GET http://localhost:8080/
-http --headers GET http://localhost:8080/api/hello
-http --body GET http://localhost:8080/api/hello
-```
+## Evidencias y entrega
 
-Explica qué cambia entre HTML y JSON y qué información desaparece al pedir
-solo cabeceras o solo cuerpo. Como alternativa equivalente puede usarse
-`curl -i`, pero la evidencia de esta guía se plantea con HTTPie.
+- [Salida RED](docs/evidencias/red.txt).
+- [Salida GREEN](docs/evidencias/green.txt).
+- [Respuesta HTTP](docs/evidencias/http.txt).
 
-## Qué observar
-
-| Endpoint | Código servidor | Representación |
-|---|---|---|
-| `/` | Construye una cadena HTML | `text/html` |
-| `/api/hello` | Construye un mapa Java | JSON mediante serialización |
-| `/health` | Informa del estado mínimo del ejemplo | JSON |
-| `/api/info` | Construye un mapa con la aplicación y su propósito | JSON |
-
-`@RestController` hace que el valor devuelto forme parte de la respuesta. En `/`, `produces` declara HTML; en los mapas, Spring selecciona JSON mediante el convertidor configurado.
-
-## La misma petición desde el navegador
-
-Abre `http://localhost:8080/`, pulsa `F12` y selecciona **Red**. Recarga la
-página y abre la petición del documento. Comprueba en **Encabezados** el método,
-la URL, el estado y `Content-Type`; en **Respuesta**, compara el HTML recibido
-con lo que el navegador representa. A continuación visita
-`http://localhost:8080/api/hello` y observa que el cuerpo cambia a JSON.
-
-El navegador es otro cliente HTTP: no ejecuta `HelloController`; envía la
-petición y luego interpreta la respuesta. Cambiar el HTML desde las
-herramientas de desarrollo solo modifica la copia local de la representación,
-no el código Java del servidor.
-
-## Fuera de alcance
-
-- base de datos;
-- formularios y validación;
-- diseño REST completo;
-- OpenAPI;
-- autenticación y autorización;
-- Actuator y observabilidad de producción.
-
-Esos contenidos aparecen en unidades posteriores. Añadirlos aquí ocultaría el objetivo: observar el recorrido desde HTTP hasta código servidor y de vuelta a una representación.
