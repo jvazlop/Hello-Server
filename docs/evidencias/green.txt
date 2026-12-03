@@ -1,0 +1,10 @@
+GREEN — 2026-12-03
+Comando (PowerShell):
+.\mvnw.cmd test
+
+Extracto de la salida real:
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Se conservan las tres pruebas originales y pasa la nueva prueba
+HelloControllerTest.reportsApplicationInfo.

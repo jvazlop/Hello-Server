@@ -1,0 +1,10 @@
+Comando (PowerShell):
+curl.exe --include http://localhost:8080/api/info
+
+Respuesta HTTP real (sin datos personales ni credenciales):
+HTTP/1.1 200
+Content-Type: application/json
+Content-Length: 67
+Date: Thu, 03 Dec 2026 16:35:35 GMT
+
+{"application":"hello-server","purpose":"observe-server-execution"}
